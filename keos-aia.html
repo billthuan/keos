@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KEOS AIA — AI Tư Vấn Bếp Công Nghiệp</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<!-- SheetJS for Excel export -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- jsPDF for PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+:root {
+  --bg: #0D0F14;
+  --bg2: #13161D;
+  --bg3: #1A1E28;
+  --panel: #1E2330;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --gold: #E8A030;
+  --gold2: #F5B84C;
+  --orange: #FF6B35;
+  --text: #E8E6E0;
+  --text2: #9B9890;
+  --text3: #6B6965;
+  --green: #4ADE80;
+  --red: #F87171;
+  --blue: #60A5FA;
+  --radius: 10px;
+  --radius2: 16px;
+  --shadow: 0 2px 20px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ─── LAYOUT ─── */
+.shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+.topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px; height: 56px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0; z-index: 100;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-ring {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(232,160,48,0.08);
+  font-size: 16px; color: var(--gold);
+}
+.logo-text { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 500; letter-spacing: 2px; color: var(--gold); }
+.logo-text span { color: var(--orange); }
+.logo-sub { font-size: 10px; color: var(--text3); letter-spacing: 1px; }
+
+.topbar-center { flex: 1; display: flex; justify-content: center; gap: 4px; }
+
+.nav-btn {
+  padding: 6px 14px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text2); cursor: pointer;
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; gap: 5px;
+  transition: all 0.18s;
+}
+.nav-btn:hover { background: var(--bg3); color: var(--text); }
+.nav-btn.active { background: rgba(232,160,48,0.12); color: var(--gold); }
+.nav-btn i { font-size: 15px; }
+
+.status-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  color: var(--green); letter-spacing: 1px; margin-left: auto;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+.main { flex: 1; display: flex; overflow: hidden; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 260px; flex-shrink: 0;
+  background: var(--bg2); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+.sidebar-title {
+  font-size: 10px; letter-spacing: 1.5px; color: var(--text3);
+  font-weight: 500; text-transform: uppercase; margin-bottom: 10px;
+}
+.project-item {
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text2); font-size: 12px; transition: all 0.15s;
+  border: 1px solid transparent;
+}
+.project-item:hover { background: var(--bg3); color: var(--text); }
+.project-item.active { background: rgba(232,160,48,0.1); color: var(--gold); border-color: rgba(232,160,48,0.2); }
+.project-item i { font-size: 15px; flex-shrink: 0; }
+.project-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-count { font-size: 10px; background: var(--bg3); padding: 1px 6px; border-radius: 10px; }
+
+.new-project-btn {
+  width: 100%; padding: 8px; border-radius: 8px;
+  border: 1px dashed var(--border2); background: transparent;
+  color: var(--text3); cursor: pointer; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: 'Sora', sans-serif; transition: all 0.15s; margin-top: 8px;
+}
+.new-project-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ─── CONTENT AREA ─── */
+.content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* PANELS */
+.panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.panel.active { display: flex; }
+
+/* ─── CHAT PANEL ─── */
+.chat-header {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg2); flex-shrink: 0;
+}
+.project-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px; background: rgba(232,160,48,0.1);
+  border: 1px solid rgba(232,160,48,0.2); border-radius: 20px;
+  font-size: 11px; color: var(--gold); font-weight: 500;
+}
+
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+  background: var(--bg);
+}
+
+.msg { display: flex; gap: 10px; align-items: flex-start; max-width: 820px; }
+.msg.user { flex-direction: row-reverse; align-self: flex-end; }
+.msg.ai { align-self: flex-start; }
+
+.msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+}
+.msg-avatar.ai-av { background: var(--panel); border: 1.5px solid var(--gold); color: var(--gold); }
+.msg-avatar.user-av { background: rgba(96,165,250,0.15); border: 1.5px solid rgba(96,165,250,0.3); color: var(--blue); }
+
+.msg-body { display: flex; flex-direction: column; gap: 4px; }
+.msg-label { font-size: 10px; letter-spacing: 1px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+.msg-bubble {
+  padding: 10px 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1.65; color: var(--text);
+}
+.msg.ai .msg-bubble { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px 12px 12px 12px; }
+.msg.user .msg-bubble { background: var(--panel); border: 1px solid var(--border2); border-radius: 12px 4px 12px 12px; }
+
+.msg-bubble table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+.msg-bubble th { background: rgba(232,160,48,0.1); color: var(--gold); padding: 6px 10px; text-align: left; font-weight: 500; border: 1px solid var(--border2); }
+.msg-bubble td { padding: 5px 10px; border: 1px solid var(--border); color: var(--text2); }
+.msg-bubble tr:hover td { background: var(--panel); }
+.msg-bubble strong { color: var(--gold2); font-weight: 500; }
+.msg-bubble .price { color: var(--green); font-family: 'JetBrains Mono', monospace; }
+
+.chat-footer { padding: 16px 20px; background: var(--bg2); border-top: 1px solid var(--border); flex-shrink: 0; }
+
+.quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.quick-btn {
+  padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text2); cursor: pointer;
+  font-size: 11px; font-family: 'Sora', sans-serif; font-weight: 500;
+  transition: all 0.15s; white-space: nowrap;
+}
+.quick-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(232,160,48,0.05); }
+
+.input-row { display: flex; gap: 8px; align-items: flex-end; }
+.chat-input {
+  flex: 1; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--border2); background: var(--bg3); color: var(--text);
+  font-family: 'Sora', sans-serif; font-size: 13px; resize: none;
+  min-height: 42px; max-height: 120px; outline: none; line-height: 1.5;
+}
+.chat-input:focus { border-color: var(--gold); }
+.chat-input::placeholder { color: var(--text3); }
+
+.send-btn {
+  padding: 10px 18px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--gold), var(--orange));
+  border: none; color: #fff; cursor: pointer; font-size: 13px; font-weight: 600;
+  font-family: 'Sora', sans-serif; display: flex; align-items: center; gap: 6px;
+  transition: opacity 0.15s; white-space: nowrap; height: 42px;
+}
+.send-btn:hover { opacity: 0.88; }
+.send-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* ─── THINKING ─── */
+.thinking-bubble {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px 12px 12px 12px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text3);
+}
+.dots span {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--gold); margin: 0 2px;
+  animation: bounce 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2){animation-delay:0.2s;} .dots span:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-5px);}}
+
+/* ─── PROJECTS PANEL ─── */
+.projects-panel { padding: 24px; overflow-y: auto; }
+.projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.proj-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 16px; cursor: pointer;
+  transition: all 0.2s;
+}
+.proj-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+.proj-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.proj-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(232,160,48,0.1); display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 18px; }
+.proj-title { font-size: 13px; font-weight: 500; }
+.proj-client { font-size: 11px; color: var(--text3); }
+.proj-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.proj-tag { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+.tag-new { background: rgba(74,222,128,0.1); color: var(--green); }
+.tag-wip { background: rgba(232,160,48,0.1); color: var(--gold); }
+.tag-done { background: rgba(96,165,250,0.1); color: var(--blue); }
+.proj-value { font-size: 12px; color: var(--green); font-family: 'JetBrains Mono', monospace; margin-top: 8px; }
+
+/* ─── BOQ/BOM PANEL ─── */
+.boq-panel { padding: 24px; overflow-y: auto; }
+.boq-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.boq-table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; }
+.boq-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.boq-table th { background: var(--panel); padding: 10px 12px; text-align: left; color: var(--gold); font-weight: 500; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+.boq-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text2); }
+.boq-table tr:last-child td { border-bottom: none; }
+.boq-table tr:hover td { background: var(--bg3); }
+.boq-table .num { font-family: 'JetBrains Mono', monospace; text-align: right; }
+.boq-table .price-col { color: var(--green); font-family: 'JetBrains Mono', monospace; text-align: right; }
+.boq-total-row td { font-weight: 600; color: var(--gold); background: rgba(232,160,48,0.06) !important; border-top: 2px solid rgba(232,160,48,0.3); }
+
+/* ─── BUTTONS ─── */
+.btn {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text2); cursor: pointer;
+  font-size: 12px; font-family: 'Sora', sans-serif; font-weight: 500;
+  display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--bg3); color: var(--text); }
+.btn.primary { background: rgba(232,160,48,0.15); border-color: rgba(232,160,48,0.3); color: var(--gold); }
+.btn.primary:hover { background: rgba(232,160,48,0.25); }
+.btn.success { background: rgba(74,222,128,0.1); border-color: rgba(74,222,128,0.2); color: var(--green); }
+.btn.danger { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.2); color: var(--red); }
+.btn i { font-size: 15px; }
+.btn-group { display: flex; gap: 6px; }
+
+/* ─── FORM / MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center; z-index: 999;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius2); padding: 24px; width: 480px; max-width: 94vw;
+  max-height: 90vh; overflow-y: auto;
+  transform: translateY(10px); transition: transform 0.2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; color: var(--gold); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-field { display: flex; flex-direction: column; gap: 5px; }
+.form-field.full { grid-column: 1/-1; }
+label { font-size: 11px; color: var(--text3); letter-spacing: 0.5px; }
+input, select, textarea {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--bg3); color: var(--text);
+  font-family: 'Sora', sans-serif; font-size: 13px; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+select option { background: var(--bg3); }
+
+/* ─── SETTINGS PANEL ─── */
+.settings-panel { padding: 24px; overflow-y: auto; max-width: 600px; }
+.setting-group { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 16px 20px; margin-bottom: 14px; }
+.setting-group-title { font-size: 11px; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; font-weight: 500; margin-bottom: 14px; }
+.setting-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.setting-row:last-child { border-bottom: none; }
+.setting-info { flex: 1; }
+.setting-name { font-size: 13px; font-weight: 500; }
+.setting-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.setting-input { width: 220px; }
+.api-status { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.api-ok { color: var(--green); } .api-err { color: var(--red); }
+
+/* ─── STATS CARDS ─── */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.stat-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.stat-value { font-size: 22px; font-weight: 600; color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:768px){
+  .sidebar{display:none;} .stats-row{grid-template-columns:1fr 1fr;}
+  .topbar-center{display:none;}
+  .form-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ MODAL: NEW PROJECT ═══════════════ -->
+<div class="modal-overlay" id="projectModal">
+  <div class="modal">
+    <div class="modal-title"><i class="ti ti-building-store"></i> Dự Án Mới</div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label>Tên dự án / Khách hàng</label>
+        <input type="text" id="f-name" placeholder="VD: Nhà hàng Phố Cổ - Quận 1">
+      </div>
+      <div class="form-field">
+        <label>Diện tích mặt bằng (m²)</label>
+        <input type="number" id="f-area" placeholder="VD: 80">
+      </div>
+      <div class="form-field">
+        <label>Số suất ăn / bữa</label>
+        <input type="number" id="f-pax" placeholder="VD: 150">
+      </div>
+      <div class="form-field">
+        <label>Loại nguồn năng lượng</label>
+        <select id="f-energy">
+          <option value="gas">Bếp Gas công nghiệp</option>
+          <option value="electric-3p">Bếp điện 3 pha</option>
+          <option value="electric-1p">Bếp điện 1 pha</option>
+          <option value="hybrid">Kết hợp Gas + Điện</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Loại nhà hàng</label>
+        <select id="f-type">
+          <option value="vietnamese">Ẩm thực Việt</option>
+          <option value="asian">Ẩm thực Á (Hàn/Nhật/TQ)</option>
+          <option value="european">Ẩm thực Âu</option>
+          <option value="fastfood">Fast Food / Buffet</option>
+          <option value="hotel">Bếp Khách sạn</option>
+          <option value="canteen">Canteen / Bếp ăn tập thể</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Ngân sách dự kiến (VND)</label>
+        <input type="text" id="f-budget" placeholder="VD: 500,000,000">
+      </div>
+      <div class="form-field">
+        <label>Địa chỉ / Khu vực</label>
+        <input type="text" id="f-location" placeholder="VD: Quận 1, TP.HCM">
+      </div>
+      <div class="form-field full">
+        <label>Yêu cầu đặc biệt</label>
+        <textarea id="f-note" rows="2" placeholder="Không gian bếp mở, có quầy sushi, bếp hút khói đặc biệt..."></textarea>
+      </div>
+    </div>
+    <div class="btn-group" style="margin-top:20px;justify-content:flex-end;">
+      <button class="btn" onclick="closeModal()"><i class="ti ti-x"></i> Hủy</button>
+      <button class="btn primary" onclick="createProject()"><i class="ti ti-rocket"></i> Tạo & Phân Tích Ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SHELL ═══════════════ -->
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-ring"><i class="ti ti-brain"></i></div>
+      <div>
+        <div class="logo-text">KEOS <span>AIA</span></div>
+        <div class="logo-sub">Commercial Kitchen AI</div>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <button class="nav-btn active" onclick="showPanel('chat',this)"><i class="ti ti-message-chatbot"></i> AI Chat</button>
+      <button class="nav-btn" onclick="showPanel('projects',this)"><i class="ti ti-building-store"></i> Dự Án</button>
+      <button class="nav-btn" onclick="showPanel('boq',this)"><i class="ti ti-table"></i> BOQ / BOM</button>
+      <button class="nav-btn" onclick="showPanel('settings',this)"><i class="ti ti-settings"></i> Cài Đặt</button>
+    </div>
+    <div class="status-badge"><div class="status-dot"></div>KEOS AIA ONLINE</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Dự Án Gần Đây</div>
+        <div id="sidebarProjects"></div>
+        <button class="new-project-btn" onclick="openModal()"><i class="ti ti-plus"></i> Dự án mới</button>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">Chức Năng Nhanh</div>
+        <div class="project-item" onclick="quickSend('Tư vấn thiết kế bếp nhà hàng 100 m² phục vụ 200 khách')">
+          <i class="ti ti-chef-hat"></i><span class="project-name">Tư vấn bếp mới</span>
+        </div>
+        <div class="project-item" onclick="quickSend('Lập danh mục BOM thiết bị bếp công nghiệp đầy đủ')">
+          <i class="ti ti-list-details"></i><span class="project-name">Lập danh mục BOM</span>
+        </div>
+        <div class="project-item" onclick="quickSend('Tạo bảng báo giá BOQ thiết bị bếp inox công nghiệp')">
+          <i class="ti ti-report-money"></i><span class="project-name">Tạo bảng báo giá</span>
+        </div>
+        <div class="project-item" onclick="quickSend('Tính toán công suất điện và chọn thiết bị bếp điện 3 pha')">
+          <i class="ti ti-bolt"></i><span class="project-name">Tính điện 3 pha</span>
+        </div>
+        <div class="project-item" onclick="quickSend('Thiết kế hệ thống hút khói và thông gió bếp nhà hàng')">
+          <i class="ti ti-wind"></i><span class="project-name">Hệ thống hút khói</span>
+        </div>
+        <div class="project-item" onclick="quickSend('So sánh ưu nhược điểm bếp gas và bếp điện công nghiệp')">
+          <i class="ti ti-flame"></i><span class="project-name">Gas vs Điện</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── CHAT PANEL ─── -->
+    <div class="panel active" id="panel-chat">
+      <div class="chat-header">
+        <div class="project-badge"><i class="ti ti-brain"></i> KEOS AIA — Bộ não thiết kế bếp công nghiệp</div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button class="btn" onclick="clearChat()"><i class="ti ti-trash"></i> Xóa chat</button>
+          <button class="btn primary" onclick="openModal()"><i class="ti ti-plus"></i> Dự án mới</button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg ai">
+          <div class="msg-avatar ai-av"><i class="ti ti-brain"></i></div>
+          <div class="msg-body">
+            <div class="msg-label">KEOS AIA</div>
+            <div class="msg-bubble">
+              Xin chào! Tôi là <strong>KEOS AIA</strong> — AI chuyên gia thiết kế bếp công nghiệp nhà hàng tại Việt Nam.<br><br>
+              Để tư vấn chính xác nhất, bạn có thể:<br>
+              • Nhấn <strong>Dự án mới</strong> để nhập thông tin đầy đủ → tôi phân tích và xuất BOQ ngay<br>
+              • Hoặc chat trực tiếp mô tả yêu cầu của bạn<br><br>
+              Tôi có thể tạo: <strong>Sơ đồ bố trí bếp</strong> · <strong>Danh mục BOM</strong> · <strong>Bảng báo giá BOQ</strong> · <strong>Dự toán chi phí</strong> · <strong>File Excel/PDF</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-footer">
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="quickSend('Thiết kế bếp nhà hàng 80m² phục vụ 150 khách dùng bếp gas')">🍽 Bếp 80m² / 150 khách</button>
+          <button class="quick-btn" onclick="quickSend('Báo giá thiết bị bếp điện 3 pha khách sạn 4 sao')">⚡ Bếp điện khách sạn</button>
+          <button class="quick-btn" onclick="quickSend('Lập BOM đầy đủ cho bếp canteen 300 suất ăn/ngày')">🏭 Canteen 300 suất</button>
+          <button class="quick-btn" onclick="quickSend('Tư vấn hệ thống hút khói bếp nhà hàng 2 tầng')">💨 Hút khói 2 tầng</button>
+          <button class="quick-btn" onclick="quickSend('Tiêu chuẩn HACCP thiết kế bếp nhà hàng Việt Nam')">✅ Tiêu chuẩn HACCP</button>
+        </div>
+        <div class="input-row">
+          <textarea class="chat-input" id="chatInput" placeholder="Mô tả yêu cầu thiết kế bếp, hỏi về thiết bị, báo giá..." rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"
+            oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMsg()"><i class="ti ti-send"></i> Gửi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PROJECTS PANEL ─── -->
+    <div class="panel" id="panel-projects">
+      <div class="projects-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div style="font-size:18px;font-weight:600;">Quản Lý Dự Án</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:2px;">Tất cả dự án tư vấn bếp của KEOS</div>
+          </div>
+          <button class="btn primary" onclick="openModal()"><i class="ti ti-plus"></i> Dự án mới</button>
+        </div>
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card"><div class="stat-label">Tổng dự án</div><div class="stat-value" id="st-total">0</div><div class="stat-sub">Đã tạo</div></div>
+          <div class="stat-card"><div class="stat-label">Đang triển khai</div><div class="stat-value" id="st-wip">0</div><div class="stat-sub">Dự án</div></div>
+          <div class="stat-card"><div class="stat-label">Tổng giá trị</div><div class="stat-value" id="st-value">0</div><div class="stat-sub">Tỷ VND</div></div>
+          <div class="stat-card"><div class="stat-label">Hoàn thành</div><div class="stat-value" id="st-done">0</div><div class="stat-sub">Dự án</div></div>
+        </div>
+        <div class="projects-grid" id="projectsGrid">
+          <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3);">
+            <i class="ti ti-building-store" style="font-size:36px;display:block;margin-bottom:10px;"></i>
+            Chưa có dự án nào. Nhấn <strong style="color:var(--gold)">Dự án mới</strong> để bắt đầu!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── BOQ PANEL ─── -->
+    <div class="panel" id="panel-boq">
+      <div class="boq-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div style="font-size:18px;font-weight:600;">BOQ / BOM — Bảng Báo Giá</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:2px;" id="boqProjectLabel">Chọn dự án hoặc tạo BOQ từ chat</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn success" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Xuất Excel</button>
+            <button class="btn primary" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> Xuất PDF</button>
+            <button class="btn" onclick="exportGSheet()"><i class="ti ti-brand-google"></i> Google Sheet</button>
+          </div>
+        </div>
+        <div class="boq-toolbar">
+          <select id="boqProjectSelect" onchange="loadBOQ()" style="width:200px;">
+            <option value="">-- Chọn dự án --</option>
+          </select>
+          <button class="btn" onclick="addBOQRow()"><i class="ti ti-plus"></i> Thêm hàng</button>
+          <button class="btn danger" onclick="clearBOQ()"><i class="ti ti-trash"></i> Xóa tất cả</button>
+          <div style="margin-left:auto;font-size:12px;color:var(--text3);">
+            Tổng cộng: <span id="boqTotal" style="color:var(--green);font-family:'JetBrains Mono',monospace;font-weight:600;">0 VND</span>
+          </div>
+        </div>
+        <div class="boq-table-wrap">
+          <table class="boq-table" id="boqTable">
+            <thead>
+              <tr>
+                <th style="width:40px">STT</th>
+                <th>Tên thiết bị / Hạng mục</th>
+                <th style="width:80px">Đơn vị</th>
+                <th style="width:70px">Số lượng</th>
+                <th style="width:130px">Đơn giá (VND)</th>
+                <th style="width:140px">Thành tiền (VND)</th>
+                <th style="width:180px">Ghi chú</th>
+                <th style="width:50px"></th>
+              </tr>
+            </thead>
+            <tbody id="boqBody">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3);">
+                Chưa có dữ liệu. Tạo BOQ từ chat hoặc thêm thủ công.
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SETTINGS PANEL ─── -->
+    <div class="panel" id="panel-settings">
+      <div class="settings-panel">
+        <div style="font-size:18px;font-weight:600;margin-bottom:4px;">Cài Đặt KEOS AIA</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:20px;">Kết nối API và cấu hình hệ thống</div>
+
+        <div class="setting-group">
+          <div class="setting-group-title"><i class="ti ti-brain"></i> Claude API (Anthropic)</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">API Key</div>
+              <div class="setting-desc">Lấy miễn phí tại console.anthropic.com — $5 free credit</div>
+            </div>
+            <input type="password" id="apiKeyInput" class="setting-input" placeholder="sk-ant-api03-..." oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Trạng thái API</div>
+              <div class="setting-desc">Kiểm tra kết nối Claude AI</div>
+            </div>
+            <div>
+              <div class="api-status" id="apiStatus"><i class="ti ti-clock"></i> Chưa kiểm tra</div>
+              <button class="btn" style="margin-top:6px;font-size:11px;" onclick="testAPI()"><i class="ti ti-plug"></i> Test kết nối</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Model AI</div>
+              <div class="setting-desc">Model Claude được sử dụng</div>
+            </div>
+            <select id="modelSelect" class="setting-input" onchange="saveSettings()">
+              <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (Khuyến nghị)</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (Nhanh / Tiết kiệm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-group-title"><i class="ti ti-brand-google"></i> Google Sheets (Database)</div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Google Sheet ID</div>
+              <div class="setting-desc">ID của Google Sheet dùng làm database lưu dự án</div>
+            </div>
+            <input type="text" id="sheetIdInput" class="setting-input" placeholder="1BxiMVs0XRA5nFMd..." oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Google Apps Script URL</div>
+              <div class="setting-desc">URL của web app từ Google Apps Script</div>
+            </div>
+            <input type="text" id="scriptUrlInput" class="setting-input" placeholder="https://script.google.com/..." oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Hướng dẫn cài đặt</div>
+            </div>
+            <button class="btn primary" onclick="showGSheetGuide()"><i class="ti ti-book"></i> Xem hướng dẫn</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-group-title"><i class="ti ti-building"></i> Thông Tin Công Ty</div>
+          <div class="setting-row">
+            <div class="setting-info"><div class="setting-name">Tên công ty</div></div>
+            <input type="text" id="companyName" class="setting-input" value="KEOS Kitchen" oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><div class="setting-name">Địa chỉ</div></div>
+            <input type="text" id="companyAddr" class="setting-input" placeholder="TP. Hồ Chí Minh" oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><div class="setting-name">Hotline</div></div>
+            <input type="text" id="companyPhone" class="setting-input" placeholder="0909 xxx xxx" oninput="saveSettings()">
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><div class="setting-name">Website</div></div>
+            <input type="text" id="companyWeb" class="setting-input" placeholder="keos.asia" oninput="saveSettings()">
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-group-title"><i class="ti ti-info-circle"></i> Hướng Dẫn Triển Khai Blogspot</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.8;">
+            <strong style="color:var(--gold);">1. Đăng nhập Blogger.com</strong> → Trang → HTML mới<br>
+            <strong style="color:var(--gold);">2. Chuyển sang chế độ HTML</strong> → Dán toàn bộ code file này vào<br>
+            <strong style="color:var(--gold);">3. Publish</strong> → Truy cập trang vừa tạo<br>
+            <strong style="color:var(--gold);">4. Vào Cài Đặt</strong> → Điền API Key Claude và cấu hình Google Sheets<br>
+            <strong style="color:var(--gold);">5. Chia sẻ URL</strong> cho toàn đội sales & kỹ thuật KEOS dùng
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end .shell -->
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let projects = JSON.parse(localStorage.getItem('keos_projects') || '[]');
+let boqData   = JSON.parse(localStorage.getItem('keos_boq')      || '{}');
+let settings  = JSON.parse(localStorage.getItem('keos_settings') || '{}');
+let currentProject = null;
+
+// Conversation history for multi-turn AI
+let chatHistory = [];
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+(function init() {
+  if (settings.apiKey)     document.getElementById('apiKeyInput').value   = settings.apiKey;
+  if (settings.model)      document.getElementById('modelSelect').value   = settings.model;
+  if (settings.sheetId)    document.getElementById('sheetIdInput').value  = settings.sheetId;
+  if (settings.scriptUrl)  document.getElementById('scriptUrlInput').value= settings.scriptUrl;
+  if (settings.companyName)document.getElementById('companyName').value   = settings.companyName;
+  if (settings.companyAddr)document.getElementById('companyAddr').value   = settings.companyAddr;
+  if (settings.companyPhone)document.getElementById('companyPhone').value = settings.companyPhone;
+  if (settings.companyWeb) document.getElementById('companyWeb').value    = settings.companyWeb;
+  renderSidebar(); renderProjects(); renderBOQSelect();
+})();
+
+// ══════════════════════════════════════════
+// PANEL NAVIGATION
+// ══════════════════════════════════════════
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════
+function saveSettings() {
+  settings = {
+    apiKey:      document.getElementById('apiKeyInput').value,
+    model:       document.getElementById('modelSelect').value,
+    sheetId:     document.getElementById('sheetIdInput').value,
+    scriptUrl:   document.getElementById('scriptUrlInput').value,
+    companyName: document.getElementById('companyName').value,
+    companyAddr: document.getElementById('companyAddr').value,
+    companyPhone:document.getElementById('companyPhone').value,
+    companyWeb:  document.getElementById('companyWeb').value,
+  };
+  localStorage.setItem('keos_settings', JSON.stringify(settings));
+}
+
+async function testAPI() {
+  const key = document.getElementById('apiKeyInput').value;
+  if (!key) { setApiStatus(false,'Chưa nhập API Key'); return; }
+  setApiStatus(null,'Đang kiểm tra...');
+  try {
+    const r = await callClaude([{role:'user',content:'Xin chào, phản hồi ngắn OK!'}], 50);
+    setApiStatus(true, 'Kết nối thành công ✓');
+  } catch(e) { setApiStatus(false,'Lỗi: ' + e.message); }
+}
+
+function setApiStatus(ok, msg) {
+  const el = document.getElementById('apiStatus');
+  if (ok === null) { el.innerHTML = `<i class="ti ti-loader"></i> ${msg}`; el.className='api-status'; return; }
+  el.innerHTML = `<i class="ti ti-${ok?'check':'x'}"></i> ${msg}`;
+  el.className = 'api-status ' + (ok?'api-ok':'api-err');
+}
+
+// ══════════════════════════════════════════
+// CLAUDE API CALL
+// ══════════════════════════════════════════
+const SYSTEM_PROMPT = `Bạn là KEOS AIA — Chuyên gia AI thiết kế bếp công nghiệp nhà hàng tại Việt Nam với 15 năm kinh nghiệm.
+
+KHI nhận yêu cầu tư vấn bếp, LUÔN hỏi những thông tin còn thiếu:
+- Diện tích mặt bằng (m²)
+- Số người ăn / bữa (suất ăn)
+- Loại năng lượng: Gas / Điện 1 pha / Điện 3 pha / Kết hợp
+- Loại nhà hàng: Việt / Á / Âu / Fastfood / Khách sạn / Canteen
+- Ngân sách dự kiến
+- Địa điểm / Tầng mấy
+
+SAU KHI có đủ thông tin, TẠO ngay:
+1. PHÂN TÍCH bố trí bếp (vùng nấu, sơ chế, ra món, rửa, kho)
+2. DANH MỤC BOM thiết bị (format bảng markdown có: STT | Tên thiết bị | Model gợi ý | Đơn vị | Số lượng | Đơn giá VND | Thành tiền VND | Ghi chú)
+3. DỰ TOÁN tổng chi phí theo hạng mục
+4. LƯU Ý kỹ thuật quan trọng (PCCC, HACCP, điện, gas)
+
+PHONG CÁCH: Chuyên nghiệp, ngắn gọn, dùng bảng markdown rõ ràng. Giá VND thực tế thị trường Việt Nam 2024-2025. Thương hiệu phổ biến: INOX Việt Nam, Rinnai, Palux, Mareno, Electrolux Pro.
+
+KHI người dùng yêu cầu xuất BOQ/Excel/PDF, hãy liệt kê danh sách thiết bị đầy đủ dạng bảng markdown để hệ thống có thể parse và xuất file.`;
+
+async function callClaude(messages, maxTokens = 1500) {
+  const key = settings.apiKey || document.getElementById('apiKeyInput').value;
+  if (!key) throw new Error('Chưa cấu hình API Key. Vào Cài Đặt để nhập!');
+  const model = settings.model || 'claude-sonnet-4-20250514';
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model, max_tokens: maxTokens, system: SYSTEM_PROMPT, messages })
+  });
+  if (!resp.ok) {
+    const e = await resp.json().catch(()=>({}));
+    throw new Error(e.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.content.map(b => b.text || '').join('');
+}
+
+// ══════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════
+function appendMsg(role, html) {
+  const wrap = document.getElementById('chatMessages');
+  const isAI = role === 'ai';
+  const div = document.createElement('div');
+  div.className = 'msg ' + (isAI ? 'ai' : 'user');
+  div.innerHTML = `
+    <div class="msg-avatar ${isAI?'ai-av':'user-av'}"><i class="ti ti-${isAI?'brain':'user'}"></i></div>
+    <div class="msg-body">
+      <div class="msg-label">${isAI?'KEOS AIA':'Bạn'}</div>
+      <div class="msg-bubble">${html}</div>
+    </div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function appendThinking() {
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `
+    <div class="msg-avatar ai-av"><i class="ti ti-brain"></i></div>
+    <div class="msg-body">
+      <div class="msg-label">KEOS AIA</div>
+      <div class="thinking-bubble">
+        <div class="dots"><span></span><span></span><span></span></div>
+        Đang phân tích...
+      </div>
+    </div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function markdownToHTML(md) {
+  // Tables
+  md = md.replace(/\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)*)/g, (_, header, rows) => {
+    const ths = header.split('|').filter(s=>s.trim()).map(h=>`<th>${h.trim()}</th>`).join('');
+    const trs = rows.trim().split('\n').map(row => {
+      const tds = row.split('|').filter(s=>s.trim()).map(d=>`<td>${d.trim()}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  });
+  // Bold
+  md = md.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Line breaks
+  md = md.replace(/\n/g, '<br>');
+  // Extract BOQ data from tables if present
+  extractBOQFromResponse(md);
+  return md;
+}
+
+function extractBOQFromResponse(html) {
+  // Try to find table rows with pricing data
+  const tableMatch = html.match(/<table>.*?<\/table>/s);
+  if (!tableMatch) return;
+  const rows = tableMatch[0].match(/<tr>.*?<\/tr>/gs) || [];
+  const items = [];
+  rows.forEach((row, i) => {
+    if (i === 0) return; // skip header
+    const cells = (row.match(/<td>(.*?)<\/td>/g) || []).map(td => td.replace(/<\/?td>/g,''));
+    if (cells.length >= 5) {
+      const priceStr = cells[4] || cells[5] || '';
+      const price = parseInt(priceStr.replace(/[^\d]/g,'')) || 0;
+      const qty = parseInt(cells[3]) || 1;
+      if (cells[1] && price > 0) {
+        items.push({ name: cells[1], unit: cells[2]||'Bộ', qty, price, total: price*qty, note: cells[6]||'' });
+      }
+    }
+  });
+  if (items.length > 0 && currentProject) {
+    const key = currentProject.id;
+    boqData[key] = boqData[key] || [];
+    items.forEach(item => boqData[key].push(item));
+    localStorage.setItem('keos_boq', JSON.stringify(boqData));
+    renderBOQ(key);
+  }
+}
+
+async function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const btn = document.getElementById('sendBtn');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  btn.disabled = true;
+  appendMsg('user', text.replace(/\n/g,'<br>'));
+  chatHistory.push({ role:'user', content: text });
+  const thinking = appendThinking();
+  try {
+    const reply = await callClaude(chatHistory);
+    thinking.remove();
+    chatHistory.push({ role:'assistant', content: reply });
+    appendMsg('ai', markdownToHTML(reply));
+    // Offer export if BOQ detected
+    if (reply.includes('|') && reply.includes('VND')) {
+      offerExport();
+    }
+  } catch(e) {
+    thinking.remove();
+    appendMsg('ai', `<span style="color:var(--red)"><i class="ti ti-alert-circle"></i> Lỗi: ${e.message}</span><br><br>Vào <strong>Cài Đặt</strong> để kiểm tra API Key.`);
+  }
+  btn.disabled = false;
+  input.focus();
+}
+
+function offerExport() {
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;gap:8px;padding:0 0 8px 42px;';
+  div.innerHTML = `
+    <button class="btn success" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Xuất Excel</button>
+    <button class="btn primary" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> Xuất PDF</button>
+    <button class="btn" onclick="showPanel('boq',null)"><i class="ti ti-table"></i> Xem BOQ đầy đủ</button>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function quickSend(msg) {
+  document.getElementById('chatInput').value = msg;
+  sendMsg();
+}
+
+function clearChat() {
+  document.getElementById('chatMessages').innerHTML = '';
+  chatHistory = [];
+}
+
+// ══════════════════════════════════════════
+// PROJECTS
+// ══════════════════════════════════════════
+function openModal() { document.getElementById('projectModal').classList.add('open'); }
+function closeModal() { document.getElementById('projectModal').classList.remove('open'); }
+
+async function createProject() {
+  const name   = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Vui lòng nhập tên dự án!'); return; }
+  const area   = document.getElementById('f-area').value;
+  const pax    = document.getElementById('f-pax').value;
+  const energy = document.getElementById('f-energy').value;
+  const type   = document.getElementById('f-type').value;
+  const budget = document.getElementById('f-budget').value;
+  const loc    = document.getElementById('f-location').value;
+  const note   = document.getElementById('f-note').value;
+
+  const proj = {
+    id: 'proj_' + Date.now(),
+    name, area, pax, energy, type, budget, location: loc, note,
+    status: 'new', createdAt: new Date().toLocaleDateString('vi-VN'),
+    value: budget.replace(/[^\d]/g,'') || '0'
+  };
+  projects.push(proj);
+  localStorage.setItem('keos_projects', JSON.stringify(projects));
+  currentProject = proj;
+  closeModal();
+  renderSidebar(); renderProjects(); renderBOQSelect();
+
+  // Switch to chat and auto-analyze
+  showPanel('chat', document.querySelector('.nav-btn'));
+  document.querySelectorAll('.nav-btn')[0].classList.add('active');
+
+  const energyLabels = { gas:'Bếp Gas công nghiệp', 'electric-3p':'Bếp điện 3 pha', 'electric-1p':'Bếp điện 1 pha', hybrid:'Kết hợp Gas + Điện' };
+  const typeLabels   = { vietnamese:'Ẩm thực Việt', asian:'Ẩm thực Á', european:'Ẩm thực Âu', fastfood:'Fast Food / Buffet', hotel:'Bếp Khách sạn', canteen:'Canteen' };
+
+  const prompt = `Tôi cần tư vấn thiết kế bếp công nghiệp cho dự án sau:
+- Tên dự án: ${name}
+- Diện tích mặt bằng: ${area} m²
+- Số suất ăn: ${pax} suất/bữa
+- Nguồn năng lượng: ${energyLabels[energy]}
+- Loại: ${typeLabels[type]}
+- Ngân sách: ${budget} VND
+- Địa điểm: ${loc}
+- Yêu cầu đặc biệt: ${note || 'Không có'}
+
+H�y phân tích và tạo:
+1. Đề xuất bố trí bếp (sơ đồ theo text)
+2. Danh mục BOM thiết bị đầy đủ với bảng giá VND
+3. Dự toán tổng chi phí
+4. Lưu ý kỹ thuật quan trọng`;
+
+  quickSend(prompt);
+}
+
+function renderSidebar() {
+  const el = document.getElementById('sidebarProjects');
+  if (projects.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = projects.slice(-8).reverse().map(p => `
+    <div class="project-item ${currentProject?.id===p.id?'active':''}" onclick="selectProject('${p.id}')">
+      <i class="ti ti-building-store"></i>
+      <span class="project-name">${p.name}</span>
+      <span class="project-count">${p.status==='new'?'Mới':'WIP'}</span>
+    </div>`).join('');
+}
+
+function selectProject(id) {
+  currentProject = projects.find(p => p.id === id);
+  renderSidebar();
+  showPanel('chat', document.querySelector('.nav-btn'));
+  document.querySelectorAll('.nav-btn')[0].classList.add('active');
+}
+
+function renderProjects() {
+  const grid = document.getElementById('projectsGrid');
+  document.getElementById('st-total').textContent = projects.length;
+  document.getElementById('st-wip').textContent = projects.filter(p=>p.status==='wip').length;
+  document.getElementById('st-done').textContent = projects.filter(p=>p.status==='done').length;
+  const totalVal = projects.reduce((s,p)=>s+parseInt(p.value||0),0);
+  document.getElementById('st-value').textContent = (totalVal/1e9).toFixed(1);
+  if (projects.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3);">
+      <i class="ti ti-building-store" style="font-size:36px;display:block;margin-bottom:10px;"></i>
+      Chưa có dự án nào. Nhấn <strong style="color:var(--gold)">Dự án mới</strong> để bắt đầu!
+    </div>`;
+    return;
+  }
+  const statusColor = { new:'tag-new', wip:'tag-wip', done:'tag-done' };
+  const statusLabel = { new:'Mới', wip:'Đang triển khai', done:'Hoàn thành' };
+  grid.innerHTML = projects.slice().reverse().map(p => `
+    <div class="proj-card" onclick="selectProject('${p.id}')">
+      <div class="proj-card-top">
+        <div class="proj-icon"><i class="ti ti-building-store"></i></div>
+        <div>
+          <div class="proj-title">${p.name}</div>
+          <div class="proj-client">${p.location||'—'} · ${p.createdAt}</div>
+        </div>
+      </div>
+      <div class="proj-meta">
+        <span class="proj-tag ${statusColor[p.status]||'tag-new'}">${statusLabel[p.status]||'Mới'}</span>
+        ${p.area?`<span class="proj-tag" style="background:var(--bg3);color:var(--text3)">${p.area}m²</span>`:''}
+        ${p.pax?`<span class="proj-tag" style="background:var(--bg3);color:var(--text3)">${p.pax} khách</span>`:''}
+      </div>
+      ${p.budget?`<div class="proj-value">Ngân sách: ${parseInt(p.budget.replace(/[^\d]/g,'')||0).toLocaleString('vi-VN')} VND</div>`:''}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// BOQ / BOM
+// ══════════════════════════════════════════
+function renderBOQSelect() {
+  const sel = document.getElementById('boqProjectSelect');
+  sel.innerHTML = '<option value="">-- Chọn dự án --</option>' +
+    projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+function loadBOQ() {
+  const id = document.getElementById('boqProjectSelect').value;
+  if (id) renderBOQ(id);
+}
+
+function renderBOQ(projectId) {
+  const data = boqData[projectId] || [];
+  const tbody = document.getElementById('boqBody');
+  document.getElementById('boqProjectLabel').textContent = projects.find(p=>p.id===projectId)?.name || '';
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3);">Chưa có dữ liệu. Tạo BOQ từ chat.</td></tr>`;
+    document.getElementById('boqTotal').textContent = '0 VND';
+    return;
+  }
+  let total = 0;
+  tbody.innerHTML = data.map((item, i) => {
+    const t = (item.price * item.qty) || item.total || 0;
+    total += t;
+    return `<tr>
+      <td class="num">${i+1}</td>
+      <td><input value="${item.name}" style="width:100%;background:transparent;border:none;color:var(--text);font-size:12px;" onchange="updateBOQ('${projectId}',${i},'name',this.value)"></td>
+      <td><input value="${item.unit||'Bộ'}" style="width:60px;background:transparent;border:none;color:var(--text2);font-size:12px;" onchange="updateBOQ('${projectId}',${i},'unit',this.value)"></td>
+      <td class="num"><input type="number" value="${item.qty||1}" style="width:50px;background:transparent;border:none;color:var(--text);font-size:12px;text-align:right;" onchange="updateBOQ('${projectId}',${i},'qty',this.value)"></td>
+      <td class="price-col"><input type="number" value="${item.price||0}" style="width:110px;background:transparent;border:none;color:var(--green);font-size:12px;text-align:right;font-family:'JetBrains Mono',monospace;" onchange="updateBOQ('${projectId}',${i},'price',this.value)"></td>
+      <td class="price-col">${t.toLocaleString('vi-VN')}</td>
+      <td><input value="${item.note||''}" style="width:100%;background:transparent;border:none;color:var(--text3);font-size:12px;" onchange="updateBOQ('${projectId}',${i},'note',this.value)"></td>
+      <td><button style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;" onclick="deleteBOQRow('${projectId}',${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML += `<tr class="boq-total-row">
+    <td colspan="5" style="text-align:right;padding:10px 12px;">TỔNG CỘNG</td>
+    <td class="price-col" colspan="3">${total.toLocaleString('vi-VN')} VND</td>
+  </tr>`;
+  document.getElementById('boqTotal').textContent = total.toLocaleString('vi-VN') + ' VND';
+}
+
+function updateBOQ(pid, idx, field, val) {
+  if (!boqData[pid]) return;
+  if (field === 'qty' || field === 'price') val = parseFloat(val)||0;
+  boqData[pid][idx][field] = val;
+  if (field === 'qty' || field === 'price') boqData[pid][idx].total = boqData[pid][idx].price * boqData[pid][idx].qty;
+  localStorage.setItem('keos_boq', JSON.stringify(boqData));
+  // Refresh total only
+  const total = boqData[pid].reduce((s,r)=>s+(r.price*r.qty||r.total||0),0);
+  document.getElementById('boqTotal').textContent = total.toLocaleString('vi-VN') + ' VND';
+}
+
+function addBOQRow() {
+  const sel = document.getElementById('boqProjectSelect').value;
+  if (!sel) { alert('Chọn dự án trước!'); return; }
+  if (!boqData[sel]) boqData[sel] = [];
+  boqData[sel].push({ name:'Thiết bị mới', unit:'Bộ', qty:1, price:0, total:0, note:'' });
+  localStorage.setItem('keos_boq', JSON.stringify(boqData));
+  renderBOQ(sel);
+}
+
+function deleteBOQRow(pid, idx) {
+  boqData[pid].splice(idx,1);
+  localStorage.setItem('keos_boq', JSON.stringify(boqData));
+  renderBOQ(pid);
+}
+
+function clearBOQ() {
+  const sel = document.getElementById('boqProjectSelect').value;
+  if (!sel) return;
+  if (!confirm('Xóa toàn bộ BOQ dự án này?')) return;
+  boqData[sel] = [];
+  localStorage.setItem('keos_boq', JSON.stringify(boqData));
+  renderBOQ(sel);
+}
+
+// ══════════════════════════════════════════
+// EXPORT EXCEL
+// ══════════════════════════════════════════
+function exportExcel() {
+  const sel = document.getElementById('boqProjectSelect').value;
+  const pid = sel || (currentProject?.id);
+  const data = pid ? (boqData[pid]||[]) : [];
+  const proj = projects.find(p=>p.id===pid);
+  const co = settings.companyName || 'KEOS Kitchen';
+
+  const wb = XLSX.utils.book_new();
+
+  // BOQ Sheet
+  const wsData = [
+    [co + ' — BẢNG BÁO GIÁ THIẾT BỊ BẾP CÔNG NGHIỆP'],
+    ['Dự án: ' + (proj?.name||''), '', '', '', '', 'Ngày: ' + new Date().toLocaleDateString('vi-VN')],
+    ['Địa điểm: ' + (proj?.location||''), '', '', '', '', 'Liên hệ: ' + (settings.companyPhone||'')],
+    [],
+    ['STT','Tên thiết bị / Hạng mục','Đơn vị','Số lượng','Đơn giá (VND)','Thành tiền (VND)','Ghi chú'],
+  ];
+  let total = 0;
+  data.forEach((item,i) => {
+    const t = (item.price*item.qty)||item.total||0;
+    total += t;
+    wsData.push([i+1, item.name, item.unit||'Bộ', item.qty||1, item.price||0, t, item.note||'']);
+  });
+  wsData.push([]);
+  wsData.push(['','','','','TỔNG CỘNG', total, '']);
+  wsData.push(['','','','','VAT 10%', Math.round(total*0.1), '']);
+  wsData.push(['','','','','TỔNG SAU VAT', Math.round(total*1.1), '']);
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols'] = [{wch:5},{wch:40},{wch:10},{wch:10},{wch:18},{wch:20},{wch:25}];
+  ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:6}}];
+  XLSX.utils.book_append_sheet(wb, ws, 'BOQ');
+
+  // Projects overview sheet
+  const projWs = XLSX.utils.aoa_to_sheet([
+    ['DANH SÁCH DỰ ÁN — ' + co],
+    ['Tên dự án','Diện tích','Số khách','Năng lượng','Loại','Ngân sách','Trạng thái','Ngày tạo'],
+    ...projects.map(p=>[p.name,p.area+'m²',p.pax,p.energy,p.type,p.budget,p.status,p.createdAt])
+  ]);
+  XLSX.utils.book_append_sheet(wb, projWs, 'Dự Án');
+
+  XLSX.writeFile(wb, `KEOS_BOQ_${proj?.name||'export'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+// ══════════════════════════════════════════
+// EXPORT PDF
+// ══════════════════════════════════════════
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+  const sel = document.getElementById('boqProjectSelect').value;
+  const pid = sel || currentProject?.id;
+  const data = pid ? (boqData[pid]||[]) : [];
+  const proj = projects.find(p=>p.id===pid);
+  const co = settings.companyName || 'KEOS Kitchen';
+  const now = new Date().toLocaleDateString('vi-VN');
+
+  doc.setFontSize(16); doc.setFont(undefined,'bold');
+  doc.text(co + ' - BANG BAO GIA THIET BI BEP CONG NGHIEP', 148, 18, {align:'center'});
+  doc.setFontSize(10); doc.setFont(undefined,'normal');
+  doc.text('Du an: ' + (proj?.name||'N/A'), 15, 28);
+  doc.text('Ngay: ' + now, 250, 28);
+  doc.text('Dia diem: ' + (proj?.location||''), 15, 34);
+  doc.text('Lien he: ' + (settings.companyPhone||''), 250, 34);
+
+  let total = 0;
+  const rows = data.map((item,i) => {
+    const t = (item.price*item.qty)||item.total||0;
+    total += t;
+    return [i+1, item.name, item.unit||'Bo', item.qty||1,
+      (item.price||0).toLocaleString('vi-VN'),
+      t.toLocaleString('vi-VN'), item.note||''];
+  });
+  rows.push(['','','','','TONG CONG', total.toLocaleString('vi-VN'),'']);
+  rows.push(['','','','','VAT 10%', Math.round(total*.1).toLocaleString('vi-VN'),'']);
+  rows.push(['','','','','TONG SAU VAT', Math.round(total*1.1).toLocaleString('vi-VN'),'']);
+
+  doc.autoTable({
+    startY: 40,
+    head: [['STT','Ten thiet bi / Hang muc','Don vi','SL','Don gia (VND)','Thanh tien (VND)','Ghi chu']],
+    body: rows,
+    styles: { fontSize:9, cellPadding:2 },
+    headStyles: { fillColor:[30,35,48], textColor:[232,160,48], fontStyle:'bold' },
+    alternateRowStyles: { fillColor:[20,22,29] },
+    columnStyles: { 0:{cellWidth:12}, 1:{cellWidth:75}, 2:{cellWidth:18}, 3:{cellWidth:14}, 4:{cellWidth:35}, 5:{cellWidth:38}, 6:{cellWidth:40} },
+    foot: [[`${co} | ${settings.companyWeb||'keos.asia'} | ${settings.companyPhone||''}`,'','','','','','']],
+    footStyles: { fillColor:[13,15,20], textColor:[155,152,144], fontSize:8 }
+  });
+
+  doc.save(`KEOS_BOQ_${proj?.name||'export'}_${now.replace(/\//g,'-')}.pdf`);
+}
+
+// ══════════════════════════════════════════
+// GOOGLE SHEET EXPORT
+// ══════════════════════════════════════════
+function exportGSheet() {
+  const sel = document.getElementById('boqProjectSelect').value;
+  const pid = sel || currentProject?.id;
+  const data = pid ? (boqData[pid]||[]) : [];
+  const proj = projects.find(p=>p.id===pid);
+  const scriptUrl = settings.scriptUrl;
+
+  if (!scriptUrl) {
+    alert('Chưa cấu hình Google Apps Script URL!\nVào Cài Đặt → Google Sheets để thiết lập.\n\nHướng dẫn chi tiết: Xem tab Cài Đặt → Hướng dẫn triển khai.');
+    return;
+  }
+
+  const payload = {
+    sheetId: settings.sheetId,
+    projectName: proj?.name || 'BOQ Export',
+    date: new Date().toLocaleDateString('vi-VN'),
+    company: settings.companyName || 'KEOS',
+    items: data.map((item,i) => ({
+      stt: i+1, name: item.name, unit: item.unit||'Bộ',
+      qty: item.qty||1, price: item.price||0,
+      total: (item.price*item.qty)||item.total||0, note: item.note||''
+    }))
+  };
+
+  fetch(scriptUrl, { method:'POST', body:JSON.stringify(payload) })
+    .then(r => r.text())
+    .then(res => { alert('✅ Đã xuất lên Google Sheets thành công!\n' + res); })
+    .catch(e => { alert('❌ Lỗi xuất Google Sheets:\n' + e.message); });
+}
+
+function showGSheetGuide() {
+  alert(`HƯỚNG DẪN CÀI ĐẶT GOOGLE SHEETS DATABASE:
+
+1. Tạo Google Sheet mới tại sheets.google.com
+   → Copy Sheet ID từ URL (phần sau /d/ và trước /edit)
+
+2. Vào Extensions → Apps Script → Xóa code cũ, dán code sau:
+
+function doPost(e) {
+  const data = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.openById(data.sheetId);
+  let sheet = ss.getSheetByName(data.projectName);
+  if (!sheet) sheet = ss.insertSheet(data.projectName);
+  sheet.clearContents();
+  sheet.appendRow(['KEOS AIA — BOQ: ' + data.projectName]);
+  sheet.appendRow(['Ngày: ' + data.date, '', '', '', '', '', 'Công ty: ' + data.company]);
+  sheet.appendRow(['STT','Tên thiết bị','ĐVT','SL','Đơn giá','Thành tiền','Ghi chú']);
+  data.items.forEach(item => {
+    sheet.appendRow([item.stt,item.name,item.unit,item.qty,item.price,item.total,item.note]);
+  });
+  return ContentService.createTextOutput('OK: ' + data.projectName);
+}
+
+3. Deploy → New deployment → Web app
+   → Execute as: Me | Who has access: Anyone
+   → Copy Web App URL
+
+4. Dán URL vào ô "Google Apps Script URL" trong Cài Đặt KEOS AIA`);
+}
+</script>
+</body>
+</html>
